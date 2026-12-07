@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { mintObjectId, parseObjectId, transactionDigest, uuidv7, vdrIdentifierRegex } from '../src/index.js'
+import type { AgentContext } from '@credo-ts/core'
+
+import {
+  HttpTailsFileService,
+  mintObjectId,
+  parseObjectId,
+  transactionDigest,
+  uuidv7,
+  vdrIdentifierRegex,
+} from '../src/index.js'
 
 test('txd matches the chaincode: length-prefixed UTF-8, SHA-256, base64url', () => {
   // Expected value computed independently (Python: struct.pack('>I', len) + bytes, hashlib.sha256).
@@ -27,4 +39,27 @@ test('the registry claims VDR DIDs and their object identifiers, nothing else', 
   assert.ok(!vdrIdentifierRegex.test('did:indy:sovrin:WgWxqztrNooG92RXvxSTWv'))
   assert.ok(!vdrIdentifierRegex.test(`${did}/anoncreds/v3/SCHEMA/018f6c06-4d13-7b58-b0e2-3a91c4d7e2f0`))
   assert.ok(!vdrIdentifierRegex.test(`${did}/anoncreds/v1/SCHEMA/not-a-uuid`))
+})
+
+test('the tails server serves a published file by its hash, and nothing else', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'tails-'))
+  const service = new HttpTailsFileService({ tailsDirectoryPath: dir, publishDirectory: join(dir, 'published') })
+  const baseUrl = await service.listen()
+  try {
+    const tailsHash = '4Fdn8z3mqkPZ7sYK2qXv1sZ8tXyS1Lk5oUH3uN4gWcRe'
+    await writeFile(join(dir, 'local-tails'), 'tails bytes')
+    const definition = { value: { tailsLocation: join(dir, 'local-tails'), tailsHash } }
+    const { tailsFileUrl } = await service.uploadTailsFile(
+      {} as AgentContext,
+      { revocationRegistryDefinition: definition } as Parameters<HttpTailsFileService['uploadTailsFile']>[1]
+    )
+    assert.equal(tailsFileUrl, `${baseUrl}/${tailsHash}`)
+    assert.equal(await (await fetch(tailsFileUrl)).text(), 'tails bytes')
+    assert.equal((await fetch(`${baseUrl}/0OIl`)).status, 404) // not base58
+    assert.equal((await fetch(`${baseUrl}/..%2Flocal-tails`)).status, 404)
+    assert.equal((await fetch(`${baseUrl}/${tailsHash.slice(1)}`)).status, 404)
+  } finally {
+    await service.close()
+    await rm(dir, { recursive: true, force: true })
+  }
 })

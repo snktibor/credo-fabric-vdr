@@ -1,5 +1,5 @@
 export { transactionDigest, signDidJwt, VDR_AUDIENCE } from './didJwt.js'
-export { FabricVdrAnonCredsRegistry, FabricVdrNotCommittedError } from './FabricVdrAnonCredsRegistry.js'
+export { FabricVdrAnonCredsRegistry, FabricVdrNotCommittedError, type FabricVdrStatusListOptions } from './FabricVdrAnonCredsRegistry.js'
 export {
   FabricVdrClient,
   type FabricVdrClientOptions,
@@ -17,3 +17,4 @@ export {
   VDR_DID_METHOD,
   vdrIdentifierRegex,
 } from './identifiers.js'
+export { HttpTailsFileService } from './HttpTailsFileService.js'

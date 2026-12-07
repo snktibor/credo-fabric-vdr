@@ -73,7 +73,10 @@ export class FabricVdrDidRegistrar implements DidRegistrar {
           },
         ],
       }
-      await this.client.submit('createDid', [did, JSON.stringify(document)])
+      const outcome = await this.client.submit('createDid', [did, JSON.stringify(document)])
+      if (outcome.validationCode !== 'VALID') {
+        return failed(`createDid ${outcome.txId} was not committed: ${outcome.validationCode}`)
+      }
 
       const didDocument = toCredoDidDocument(document)
       await agentContext.dependencyManager.resolve(DidRepository).save(
@@ -87,7 +90,7 @@ export class FabricVdrDidRegistrar implements DidRegistrar {
       )
       return {
         didDocumentMetadata: {},
-        didRegistrationMetadata: {},
+        didRegistrationMetadata: { txId: outcome.txId, block: outcome.block },
         didState: { state: 'finished', did, didDocument },
       }
     } catch (error) {
