@@ -17,18 +17,22 @@
     "@grpc/grpc-js": "^1.14.7",
     "@hyperledger/anoncreds-nodejs": "^0.4.1",
     "@hyperledger/fabric-gateway": "^1.13.0",
+    "@hyperledger/fabric-protos": "^0.3.7",
     "@openwallet-foundation/askar-nodejs": "^0.6.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "credo-ts-didweb-anoncreds": "^0.0.2-alpha.6",
+    "playwright": "1.65.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "scripts": {
     "build": "tsc -p .",
-    "test": "node --import tsx --test test/unit.test.ts",
+    "test": "node --import tsx --test test/unit.test.ts test/admin.test.ts",
     "test:live": "node --import tsx --test --test-concurrency=1 test/live.test.ts",
-    "demo": "node --import tsx demo/run.ts"
+    "demo": "node --import tsx demo/run.ts",
+    "admin": "node --import tsx admin/cli.ts",
+    "screenshots": "node --import tsx admin/screenshots.ts"
   }
 }

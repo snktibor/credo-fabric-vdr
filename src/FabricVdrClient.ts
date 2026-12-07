@@ -13,6 +13,7 @@ import {
   signers,
   StatusCode,
 } from '@hyperledger/fabric-gateway'
+import { common } from '@hyperledger/fabric-protos'
 
 /** Where to reach the network and which Fabric identity to use. Nothing here is stored in the repository. */
 export interface FabricVdrClientOptions {
@@ -87,7 +88,8 @@ export class FabricVdrClient {
   private constructor(
     private readonly grpcClient: grpc.Client,
     private readonly gateway: Gateway,
-    private readonly contract: Contract
+    private readonly contract: Contract,
+    private readonly channel: string
   ) {}
 
   static async connect(options: FabricVdrClientOptions): Promise<FabricVdrClient> {
@@ -105,10 +107,9 @@ export class FabricVdrClient {
       submitOptions: () => ({ deadline: Date.now() + 10_000 }),
       commitStatusOptions: () => ({ deadline: Date.now() + 60_000 }),
     })
-    const contract = gateway
-      .getNetwork(options.channel ?? 'my-channel1')
-      .getContract(options.chaincode ?? 'vdrchaincode', 'VdrContract')
-    return new FabricVdrClient(grpcClient, gateway, contract)
+    const channel = options.channel ?? 'my-channel1'
+    const contract = gateway.getNetwork(channel).getContract(options.chaincode ?? 'vdrchaincode', 'VdrContract')
+    return new FabricVdrClient(grpcClient, gateway, contract, channel)
   }
 
   /** Runs a read on one peer. */
@@ -142,6 +143,12 @@ export class FabricVdrClient {
       block: Number(status.blockNumber),
       validationCode: validationNames.get(status.code) ?? String(status.code),
     }
+  }
+
+  /** Number of the block that holds a transaction, asked of the channel's query system chaincode (qscc). */
+  async blockOf(txId: string): Promise<number> {
+    const bytes = await this.gateway.getNetwork(this.channel).getContract('qscc').evaluateTransaction('GetBlockByTxID', this.channel, txId)
+    return common.Block.deserializeBinary(bytes).getHeader()!.getNumber()
   }
 
   close(): void {

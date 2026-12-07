@@ -111,6 +111,36 @@ Employer, the University revokes the diploma, and the same proof is rejected. Tw
 race to revoke, first without the guard (both writes commit), then with it (one commits). It
 writes a report and checks it. Recordings are under `vdr-network/credo-demo/`.
 
+## The admin tool
+
+`admin/` is a small read-only tool for looking at what the registry holds and how its
+revocation registries changed. It reads through Org1's peer as `User1`, an ordinary member,
+and only evaluates: it has no code path that submits a transaction.
+
+```bash
+npm run admin -- list                      # how many DIDs, schemas, cred defs, registries
+npm run admin -- list registries           # also creddefs, schemas, dids
+npm run admin -- show <revRegDefId>        # definition, current state, every revision
+npm run admin -- compare <id> <id> ...     # several registries side by side, block by block
+npm run admin -- serve                     # the same as web pages on http://127.0.0.1:8090
+```
+
+`--json` prints the data instead of a table, and `--labels names.json` puts names such as
+"University" next to DIDs and object ids, which the ledger does not store.
+
+The history of a registry comes from `getRevRegEntryHistory`: version, transaction id and time of
+every write. The block number of each write comes from the channel's query system chaincode
+(`qscc`). `compare` lines several registries up by block. Two writes in the same block were
+endorsed against the same state, so after the demos it shows the effect of the guard directly:
+in the unguarded race both registries move in one block, in the guarded race only one does, and
+the other keeps its version.
+
+`npm run screenshots` regenerates `docs/screenshots/` from the live network after
+`../run-self-orchestration-demo.sh` and `../run-credo-demo.sh`. It takes the registry ids and the
+parties' names from the newest passing report of each demo; every value on the pages is read from
+the ledger. The pages are captured 640 CSS pixels wide at three device pixels per CSS pixel, so
+at a printed width of 15 cm the body text comes out at about 10.5 pt.
+
 ## Limits
 
 - `did:vdr` DIDs can be created and resolved, not updated or deactivated through Credo.
@@ -118,7 +148,10 @@ writes a report and checks it. Recordings are under `vdr-network/credo-demo/`.
   behind TLS on a host the holders can reach.
 - Status list times come from the transaction timestamp, which the submitting client declares
   (the chaincode allows it 30 seconds of skew).
-- Nothing is cached: every read goes to the ledger.
+- Nothing is cached: every read goes to the ledger. The admin tool's registry list reads the
+  current entry of every registry, one query each.
+- The admin tool shows the writes that committed. A write that lost a race (`MVCC_READ_CONFLICT`)
+  is in its block as an invalid transaction, but the tool does not look for it.
 
 ## License
 
