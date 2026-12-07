@@ -1,0 +1,13 @@
+Revocation registry
+id          did:vdr:01a24ff5-1a1d-7287-aa4a-1a08799375d4/anoncreds/v1/REV_REG_DEF/01a24ff5-3bbe-7d0c-adec-9fbb2d55fd86
+issuer      University (did:vdr:…799375d4)
+profile     AnonCreds v1, CL_ACCUM, 100 credentials
+cred def    did:vdr:01a24ff5-1a1d-7287-aa4a-1a08799375d4/anoncreds/v1/PUBLIC_CRED_DEF/01a24ff5-32b7-70cd-92a4-bf66d97dc418
+state       v3, written 2026-12-07 10:03:44.832 UTC
+revoked     #1, #2, #3 (of 100)
+
+version  block  time (UTC)               tx        change
+v0       894    2026-12-07 10:03:23.589  958da3a0  created
+v1       895    2026-12-07 10:03:27.145  4d7a5dee  revoked #1
+v2       900    2026-12-07 10:03:42.636  15f28d5d  revoked #2
+v3       901    2026-12-07 10:03:44.832  cc7a6ffb  revoked #3
