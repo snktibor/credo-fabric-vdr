@@ -28,6 +28,7 @@
   "scripts": {
     "build": "tsc -p .",
     "test": "node --import tsx --test test/unit.test.ts",
-    "test:live": "node --import tsx --test --test-concurrency=1 test/live.test.ts"
+    "test:live": "node --import tsx --test --test-concurrency=1 test/live.test.ts",
+    "demo": "node --import tsx demo/run.ts"
   }
 }
