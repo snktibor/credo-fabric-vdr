@@ -1,0 +1,17 @@
+node_modules/
+build/
+
+# Fabric identities, DID keys and wallets come in at run time and never into the repository.
+*.pem
+*_sk
+*.key
+crypto-config/
+wallets/
+.askar/
+
+# Run output: logs, reports, tails files, recordings in progress.
+runs/
+tails/
+*.log
+.env*
+.DS_Store

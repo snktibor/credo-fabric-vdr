@@ -1,0 +1,33 @@
+{
+  "name": "credo-fabric-vdr",
+  "version": "0.1.0",
+  "description": "AnonCreds registry and DID resolver for Credo on the Hyperledger Fabric VDR",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "@credo-ts/anoncreds": "^0.7.5",
+    "@credo-ts/askar": "^0.7.5",
+    "@credo-ts/core": "^0.7.5",
+    "@credo-ts/didcomm": "^0.7.5",
+    "@credo-ts/node": "^0.7.5",
+    "@grpc/grpc-js": "^1.14.7",
+    "@hyperledger/anoncreds-nodejs": "^0.4.1",
+    "@hyperledger/fabric-gateway": "^1.13.0",
+    "@openwallet-foundation/askar-nodejs": "^0.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "credo-ts-didweb-anoncreds": "^0.0.2-alpha.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "node --import tsx --test test/unit.test.ts",
+    "test:live": "node --import tsx --test --test-concurrency=1 test/live.test.ts"
+  }
+}
