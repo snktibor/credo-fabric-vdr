@@ -1,5 +1,7 @@
 # credo-fabric-vdr
 
+[![CI](https://github.com/snktibor/credo-fabric-vdr/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/snktibor/credo-fabric-vdr/actions/workflows/ci.yml?query=branch%3Amain)
+
 A DID resolver and an AnonCreds registry that let a [Credo](https://github.com/openwallet-foundation/credo-ts)
 agent use the Hyperledger Fabric VDR (the `vdrchaincode` of
 [fabric-vdr-core](https://github.com/snktibor/fabric-vdr-core)) as its verifiable data registry.
@@ -18,7 +20,8 @@ revocation registry gets a clear `unsupportedAnonCredsMethod` error instead of a
 could not use.
 
 The v1 profile is specified in §8.7 of the method specification,
-`fabric-vdr-core/docs/anoncreds-method.md` (version 0.4.0).
+[`docs/anoncreds-method.md`](https://github.com/snktibor/fabric-vdr-core/blob/main/docs/anoncreds-method.md)
+of fabric-vdr-core, version 0.4.0 or later.
 
 ## What is in it
 
@@ -91,9 +94,21 @@ npm install
 npm test
 ```
 
-The live test needs the three-organisation Fablo network of `vdr-network` with a chaincode that
-has the v1 profile. It reads the Org1 admin identity from the network's `crypto-config` at run
-time; set `VDR_CRYPTO_CONFIG` if the network lives elsewhere.
+CI also runs `npm run format:check` (Prettier) and `npm run typecheck`.
+
+The live test and the demo need a Fabric network with the VDR chaincode, built from a
+fabric-vdr-core version that has the v1 profile. They expect the three-organisation network of
+fabric-vdr-core's `bench/fablo/3org-raft.json`: channel `my-channel1`, chaincode `vdrchaincode`,
+and the gateways of the first peer of Org1, Org2 and Org3 on ports 7041, 7061 and 7081. With
+[Fablo](https://github.com/hyperledger-labs/fablo) 2.6.0 and both repositories side by side:
+
+```bash
+(cd fabric-vdr-core && mvn -q -B clean package -DskipTests && docker build -t vdr-chaincode:bench .)
+mkdir fablo-3org && (cd fablo-3org && fablo up ../fabric-vdr-core/bench/fablo/3org-raft.json)
+```
+
+The identities are read at run time from the network's `crypto-config`. The tests look for it in
+`fablo-3org/` next to this checkout; set `VDR_CRYPTO_CONFIG` if the network lives elsewhere.
 
 ```bash
 npm run test:live
@@ -105,11 +120,13 @@ the guard, resolves the list at past times, and races two guarded and two unguar
 
 ## The demo
 
-`../run-credo-demo.sh` in `vdr-network` runs the whole story with three Credo agents on three
+`npm run demo` runs the whole story on the same network with three Credo agents on three
 organisations: the University issues a diploma to Alice, Alice proves her degree to an
 Employer, the University revokes the diploma, and the same proof is rejected. Two issuers then
-race to revoke, first without the guard (both writes commit), then with it (one commits). It
-writes a report and checks it. Recordings are under `vdr-network/credo-demo/`.
+race to revoke, first without the guard (both writes commit), then with it (one commits). Every
+step is printed, and `report.json` in `DEMO_RUN_DIR` (a temporary directory if unset) records
+each transaction with its block and validation code. The agents listen for DIDComm on
+`DEMO_PORT_BASE` (9101) and the ports above it.
 
 ## The admin tool
 
@@ -135,10 +152,11 @@ endorsed against the same state, so after the demos it shows the effect of the g
 in the unguarded race both registries move in one block, in the guarded race only one does, and
 the other keeps its version.
 
-`npm run screenshots` regenerates `docs/screenshots/` from the live network after
-`../run-self-orchestration-demo.sh` and `../run-credo-demo.sh`. It takes the registry ids and the
-parties' names from the newest passing report of each demo; every value on the pages is read from
-the ledger. The pages are captured 640 CSS pixels wide at three device pixels per CSS pixel, so
+`npm run screenshots` regenerates `docs/screenshots/` from the live network. It takes the registry
+ids and the parties' names from the newest passing report of two demos, the credo demo above and a
+self-orchestration demo in which two suppliers race to withdraw an order, whose run directories
+sit next to this checkout (`credo-demo/runs/`, `self-orchestration/runs/`). Every value on the
+pages is read from the ledger. The pages are captured 640 CSS pixels wide at three device pixels per CSS pixel, so
 at a printed width of 15 cm the body text comes out at about 10 pt.
 
 ## Limits
@@ -153,6 +171,10 @@ at a printed width of 15 cm the body text comes out at about 10 pt.
 - The admin tool shows the writes that committed. A write that lost a race (`MVCC_READ_CONFLICT`)
   is in its block as an invalid transaction, but the tool does not look for it.
 
-## License
+## Contributing and license
 
-Apache-2.0
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and send changes, and
+[SECURITY.md](SECURITY.md) for how to report a vulnerability. The project follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+Licensed under the [Apache License 2.0](LICENSE).

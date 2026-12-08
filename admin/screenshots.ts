@@ -1,13 +1,13 @@
 /**
- * Regenerates docs/screenshots/ from the live network, after the two demos of vdr-network have run:
- *
- *   ../run-self-orchestration-demo.sh && ../run-credo-demo.sh && npm run screenshots
+ * Regenerates docs/screenshots/ from the live network after two demos have run on it: the credo demo
+ * of this repository and the self-orchestration demo, in which two suppliers race to withdraw an order.
+ * Their run directories sit next to this checkout, in credo-demo/runs/ and self-orchestration/runs/.
  *
  * The newest passing report of each demo says which registries raced and gives the parties' names.
  * Everything on the pages is read from the ledger.
  *
  * The pages are captured 640 CSS pixels wide, so at the full text width of an A4 thesis page (15 cm)
- * the 16 px body text prints at about 10.5 pt and the smallest text (13 px) at about 8.5 pt. Three
+ * the 15 px body text prints at about 10 pt and the smallest text (13 px) at about 8.5 pt. Three
  * device pixels per CSS pixel give about 325 dpi at that width.
  */
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
@@ -20,21 +20,24 @@ import { connectReader, type Labels, readComparison, readRegistryView } from './
 import { compareText, showText } from './text.js'
 import { adminServer } from './web.js'
 
-const vdrNetwork = resolve(import.meta.dirname, '../..')
+const workspace = resolve(import.meta.dirname, '../..')
 const out = resolve(import.meta.dirname, '../docs/screenshots')
 
-async function newestReport(runsDir: string, script: string, passed: (report: any) => boolean) {
-  const runs = join(vdrNetwork, runsDir, 'runs')
-  const dirs = (await readdir(runs).catch(() => [])).filter((dir) => /^\d{8}T\d{6}Z$/.test(dir)).sort().reverse()
+async function newestReport(demo: string, passed: (report: any) => boolean) {
+  const runs = join(workspace, demo, 'runs')
+  const dirs = (await readdir(runs).catch(() => []))
+    .filter((dir) => /^\d{8}T\d{6}Z$/.test(dir))
+    .sort()
+    .reverse()
   for (const dir of dirs) {
     const report = JSON.parse(await readFile(join(runs, dir, 'report.json'), 'utf8').catch(() => 'null'))
     if (report && passed(report)) return report
   }
-  throw new Error(`no passing report under ${runs}: run ${script} first`)
+  throw new Error(`no passing report under ${runs}: run the ${demo} demo first`)
 }
 
-const selfOrchestration = await newestReport('self-orchestration', '../run-self-orchestration-demo.sh', (r) => Boolean(r.finishedAt))
-const credo = await newestReport('credo-demo', '../run-credo-demo.sh', (r) => r.outcome === 'passed')
+const selfOrchestration = await newestReport('self-orchestration', (r) => Boolean(r.finishedAt))
+const credo = await newestReport('credo-demo', (r) => r.outcome === 'passed')
 
 const labels: Labels = {}
 for (const party of [...selfOrchestration.parties, ...credo.parties]) if (party.did) labels[party.did] = party.name

@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "AnonCreds registry and DID resolver for Credo on the Hyperledger Fabric VDR",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/snktibor/credo-fabric-vdr.git"
+  },
   "private": true,
   "type": "module",
   "engines": {

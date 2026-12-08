@@ -1,0 +1,8 @@
+credo-fabric-vdr
+Copyright 2026 the credo-fabric-vdr authors
+
+This product includes software developed as part of the credo-fabric-vdr
+project, a DID resolver and AnonCreds registry for Credo on the Hyperledger
+Fabric Verifiable Data Registry (fabric-vdr-core).
+
+Licensed under the Apache License, Version 2.0 (see the LICENSE file).
