@@ -1,0 +1,4 @@
+# gitleaks findings checked by hand and accepted. Each line is one finding's fingerprint.
+# The demo passes the tag of a revocation registry ('diplomas-2026') next to a variable whose
+# name ends in "Id"; the generic rule reads it as a key. It is a label, not a secret.
+e994b75d886ae7b3d55d3df27b2d4843c2d6fcfc:demo/run.ts:generic-api-key:272
