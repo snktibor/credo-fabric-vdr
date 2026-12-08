@@ -6,7 +6,14 @@ export type Kind = (typeof kinds)[number]
 
 function table(rows: string[][]): string {
   const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => row[column].length)))
-  return rows.map((row) => row.map((cell, column) => cell.padEnd(widths[column])).join('  ').trimEnd()).join('\n')
+  return rows
+    .map((row) =>
+      row
+        .map((cell, column) => cell.padEnd(widths[column]))
+        .join('  ')
+        .trimEnd()
+    )
+    .join('\n')
 }
 
 const profileCounts = (ids: string[]) => {
@@ -66,10 +73,7 @@ export function listText(ledger: Ledger, kind: Kind, registries: Registry[], lab
 }
 
 export function showText(registry: Registry, history: Revision[], labels: Labels): string {
-  const state =
-    registry.version === undefined
-      ? 'no entry written yet'
-      : `v${registry.version}, written ${utc(registry.updatedAt)} UTC`
+  const state = registry.version === undefined ? 'no entry written yet' : `v${registry.version}, written ${utc(registry.updatedAt)} UTC`
   const content =
     registry.profile === 'v1'
       ? `revoked     ${registry.revoked?.length ? indexList(registry.revoked) : 'none'} (of ${registry.maxCredNum})`

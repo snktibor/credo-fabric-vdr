@@ -9,13 +9,9 @@ const UUID_V7 = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-
 const VDR_DID = `did:${VDR_DID_METHOD}:[A-Za-z0-9._%-]+(?::[A-Za-z0-9._%-]+)*`
 
 /** An issuer DID on the VDR, or an object identifier `<issuer DID>/anoncreds/<v1|v2>/<type>/<UUIDv7>`. */
-export const vdrIdentifierRegex = new RegExp(
-  `^${VDR_DID}(?:/anoncreds/v[12]/(?:SCHEMA|PUBLIC_CRED_DEF|REV_REG_DEF)/${UUID_V7})?$`
-)
+export const vdrIdentifierRegex = new RegExp(`^${VDR_DID}(?:/anoncreds/v[12]/(?:SCHEMA|PUBLIC_CRED_DEF|REV_REG_DEF)/${UUID_V7})?$`)
 
-const objectIdRegex = new RegExp(
-  `^(${VDR_DID})/anoncreds/(v[12])/(SCHEMA|PUBLIC_CRED_DEF|REV_REG_DEF)/${UUID_V7}$`
-)
+const objectIdRegex = new RegExp(`^(${VDR_DID})/anoncreds/(v[12])/(SCHEMA|PUBLIC_CRED_DEF|REV_REG_DEF)/${UUID_V7}$`)
 
 export interface ParsedObjectId {
   issuerDid: string

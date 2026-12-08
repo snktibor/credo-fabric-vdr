@@ -63,8 +63,8 @@ const newestFirst = (a: Entry, b: Entry) => String(b.value.createdAt).localeComp
 
 export async function readLedger(client: FabricVdrClient): Promise<Ledger> {
   const [dids, schemas, credDefs, revRegDefs] = await Promise.all(
-    ['listDids', 'listSchemas', 'listCredDefs', 'listRevRegDefs'].map(
-      async (query) => (JSON.parse(await client.evaluate(query, [])) as Entry[]).sort(newestFirst)
+    ['listDids', 'listSchemas', 'listCredDefs', 'listRevRegDefs'].map(async (query) =>
+      (JSON.parse(await client.evaluate(query, [])) as Entry[]).sort(newestFirst)
     )
   )
   return { dids, schemas, credDefs, revRegDefs }
@@ -163,10 +163,7 @@ export async function readComparison(client: FabricVdrClient, revRegDefIds: stri
 }
 
 /** What happened to one registry in one block. */
-export type Cell =
-  | { kind: 'absent' }
-  | { kind: 'created' | 'updated'; revision: Revision }
-  | { kind: 'unchanged'; version: number }
+export type Cell = { kind: 'absent' } | { kind: 'created' | 'updated'; revision: Revision } | { kind: 'unchanged'; version: number }
 
 /** One block in which at least one of the compared registries got a revision. */
 export interface BlockRow {

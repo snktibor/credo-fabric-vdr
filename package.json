@@ -24,11 +24,15 @@
     "@types/node": "^26.6.11",
     "credo-ts-didweb-anoncreds": "^0.0.2-alpha.6",
     "playwright": "1.65.1",
+    "prettier": "3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "scripts": {
     "build": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "node --import tsx --test test/unit.test.ts test/admin.test.ts",
     "test:live": "node --import tsx --test --test-concurrency=1 test/live.test.ts",
     "demo": "node --import tsx demo/run.ts",

@@ -24,12 +24,7 @@ export function transactionDigest(method: string, args: string[]): string {
  * Signs the ES256 DID-JWT that authorizes one chaincode call, with the P-256 key the agent holds for
  * `did`. The token is bound to the deployment (`aud`), to this call (`txd`) and to one use (`jti`).
  */
-export async function signDidJwt(
-  agentContext: AgentContext,
-  did: string,
-  method: string,
-  args: string[]
-): Promise<string> {
+export async function signDidJwt(agentContext: AgentContext, did: string, method: string, args: string[]): Promise<string> {
   const didRecord = await agentContext.dependencyManager.resolve(DidRepository).findCreatedDid(agentContext, did)
   const key = didRecord?.keys?.[0]
   if (!key) throw new CredoError(`the agent holds no key for ${did}; create or import it first`)

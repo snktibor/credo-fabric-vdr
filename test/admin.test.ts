@@ -55,6 +55,9 @@ test('aligning two races: unguarded both registries move in one block, guarded o
   const guarded = alignByBlock([[revision(0, 1), revision(1, 3)], [revision(0, 2)]])
   const race = guarded.at(-1)!
   assert.equal(race.block, 3)
-  assert.deepEqual(race.cells, [{ kind: 'updated', revision: revision(1, 3) }, { kind: 'unchanged', version: 0 }])
+  assert.deepEqual(race.cells, [
+    { kind: 'updated', revision: revision(1, 3) },
+    { kind: 'unchanged', version: 0 },
+  ])
   assert.equal(`${race.updated}/${race.existing}`, '1/2')
 })

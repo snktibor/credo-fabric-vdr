@@ -1,0 +1,7 @@
+build/
+node_modules/
+runs/
+docs/screenshots/
+package-lock.json
+# Markdown keeps its hand-written tables.
+*.md

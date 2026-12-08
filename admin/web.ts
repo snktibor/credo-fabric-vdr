@@ -3,7 +3,6 @@ import { createServer, type Server } from 'node:http'
 import { type FabricVdrClient, FabricVdrError } from '../src/index.js'
 import {
   type Cell,
-  type Entry,
   indexList,
   type Labels,
   labelOf,
@@ -97,9 +96,10 @@ function page(title: string, body: Html, nav?: { ledger: Ledger; current: string
 </head>
 <body>
 <header><b>VDR admin</b>${tabs.map(
-    (t) => html`<a href="/?tab=${t.key}"${nav?.current === t.key ? html` aria-current="page"` : ''}>${t.title}${
-      nav ? html` <span class="n">${t.count(nav.ledger)}</span>` : ''
-    }</a>`
+    (t) =>
+      html`<a href="/?tab=${t.key}"${nav?.current === t.key ? html` aria-current="page"` : ''}>${t.title}${
+        nav ? html` <span class="n">${t.count(nav.ledger)}</span>` : ''
+      }</a>`
   )}</header>
 <main>${body}</main>
 </body>
@@ -138,8 +138,9 @@ function otherSection(ledger: Ledger, tab: string, labels: Labels): Html {
       return listTable(
         ['Cred def', 'Type', 'Tag', 'Schema', 'Created (UTC)'],
         ledger.credDefs.map(
-          ({ id, value }: Entry) => html`<tr><td>${idCell(labels, id)}</td><td class="nw">${id.includes('/anoncreds/v1/') ? 'v1' : 'v2'} · ${typeShort(value.type)}</td>
-<td class="nw">${value.tag}</td><td>${schemaName.get(value.schemaId) ?? shortId(value.schemaId)}</td><td class="nw">${minute(value.createdAt)}</td></tr>`
+          ({ id, value }) => html`<tr><td>${idCell(labels, id)}</td>
+<td class="nw">${id.includes('/anoncreds/v1/') ? 'v1' : 'v2'} · ${typeShort(value.type)}</td><td class="nw">${value.tag}</td>
+<td>${schemaName.get(value.schemaId) ?? shortId(value.schemaId)}</td><td class="nw">${minute(value.createdAt)}</td></tr>`
         ),
         'No credential definition yet.'
       )
@@ -147,7 +148,7 @@ function otherSection(ledger: Ledger, tab: string, labels: Labels): Html {
       return listTable(
         ['Schema', 'Attributes', 'Issuer', 'Created (UTC)'],
         ledger.schemas.map(
-          ({ id, value }: Entry) => html`<tr><td title="${id}">${value.name} ${value.version}<span class="id">${shortId(id)}</span></td>
+          ({ id, value }) => html`<tr><td title="${id}">${value.name} ${value.version}<span class="id">${shortId(id)}</span></td>
 <td>${value.attrNames.join(', ')}</td><td>${idCell(labels, value.issuerId)}</td><td class="nw">${minute(value.createdAt)}</td></tr>`
         ),
         'No schema yet.'
@@ -156,7 +157,7 @@ function otherSection(ledger: Ledger, tab: string, labels: Labels): Html {
       return listTable(
         ['DID', 'Status', 'Key', 'Created (UTC)'],
         ledger.dids.map(
-          ({ id, value }: Entry) => html`<tr><td>${idCell(labels, id)}</td><td>${value.status}</td>
+          ({ id, value }) => html`<tr><td>${idCell(labels, id)}</td><td>${value.status}</td>
 <td>${value.verificationMethod?.map((m: any) => m.publicKeyJwk?.crv ?? m.type).join(', ')}</td><td class="nw">${minute(value.createdAt)}</td></tr>`
         ),
         'No DID yet.'
@@ -251,7 +252,10 @@ async function comparePage(client: FabricVdrClient, ids: string[], labels: Label
 }
 
 function errorPage(status: number, message: string): string {
-  return page(status === 404 ? 'Not found' : 'Error', html`<h1>${status === 404 ? 'Not found' : 'The peer did not answer'}</h1><p>${message}</p>`)
+  return page(
+    status === 404 ? 'Not found' : 'Error',
+    html`<h1>${status === 404 ? 'Not found' : 'The peer did not answer'}</h1><p>${message}</p>`
+  )
 }
 
 /** The admin pages over one ledger connection. Answers GET only: the tool cannot write. */

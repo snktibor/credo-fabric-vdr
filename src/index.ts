@@ -1,12 +1,6 @@
 export { transactionDigest, signDidJwt, VDR_AUDIENCE } from './didJwt.js'
 export { FabricVdrAnonCredsRegistry, FabricVdrNotCommittedError, type FabricVdrStatusListOptions } from './FabricVdrAnonCredsRegistry.js'
-export {
-  FabricVdrClient,
-  type FabricVdrClientOptions,
-  FabricVdrError,
-  fabloIdentity,
-  type SubmitResult,
-} from './FabricVdrClient.js'
+export { FabricVdrClient, type FabricVdrClientOptions, FabricVdrError, fabloIdentity, type SubmitResult } from './FabricVdrClient.js'
 export { type FabricVdrDidCreateOptions, FabricVdrDidRegistrar, FabricVdrDidResolver } from './FabricVdrDid.js'
 export {
   type AnonCredsObjectType,

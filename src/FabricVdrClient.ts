@@ -3,16 +3,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import * as grpc from '@grpc/grpc-js'
-import {
-  connect,
-  type Contract,
-  EndorseError,
-  GatewayError,
-  type Gateway,
-  hash,
-  signers,
-  StatusCode,
-} from '@hyperledger/fabric-gateway'
+import { connect, type Contract, EndorseError, GatewayError, type Gateway, hash, signers, StatusCode } from '@hyperledger/fabric-gateway'
 import { common } from '@hyperledger/fabric-protos'
 
 /** Where to reach the network and which Fabric identity to use. Nothing here is stored in the repository. */
@@ -39,12 +30,7 @@ export interface FabricVdrClientOptions {
  * @param org organisation number (1 for Org1)
  * @param peerPort gateway port of `peer0` of that organisation
  */
-export function fabloIdentity(
-  cryptoConfigDir: string,
-  org: number,
-  peerPort: number,
-  user = 'Admin'
-): FabricVdrClientOptions {
+export function fabloIdentity(cryptoConfigDir: string, org: number, peerPort: number, user = 'Admin'): FabricVdrClientOptions {
   const domain = `org${org}.example.com`
   const orgDir = join(cryptoConfigDir, 'peerOrganizations', domain)
   const userName = `${user}@${domain}`
