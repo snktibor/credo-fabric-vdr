@@ -33,7 +33,7 @@
     "typecheck": "tsc -p . --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --import tsx --test test/unit.test.ts test/admin.test.ts",
+    "test": "node --import tsx --test test/unit.test.ts test/registry.test.ts test/admin.test.ts",
     "test:live": "node --import tsx --test --test-concurrency=1 test/live.test.ts",
     "demo": "node --import tsx demo/run.ts",
     "admin": "node --import tsx admin/cli.ts",
