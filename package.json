@@ -21,6 +21,8 @@
     "@openwallet-foundation/askar-nodejs": "^0.6.1"
   },
   "devDependencies": {
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@types/node": "^26.6.11",
     "credo-ts-didweb-anoncreds": "^0.0.2-alpha.6",
     "playwright": "1.65.1",

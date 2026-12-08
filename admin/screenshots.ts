@@ -64,6 +64,7 @@ try {
     if (path) await page.goto(base + path)
     // A full-page capture is never shorter than the viewport: shrink it so the image ends with the content.
     await page.setViewportSize({ width: 640, height: fullPage ? 200 : 900 })
+    await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: join(out, name), fullPage })
     console.log(`docs/screenshots/${name}`)
   }

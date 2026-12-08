@@ -1,4 +1,6 @@
+import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
+import { createRequire } from 'node:module'
 
 import { type FabricVdrClient, FabricVdrError } from '../src/index.js'
 import {
@@ -47,110 +49,132 @@ function idCell(labels: Labels, id: string, href?: string): Html {
   return href ? html`<a class="ref" href="${href}" title="${id}">${name}</a>` : html`<span class="ref" title="${id}">${name}</span>`
 }
 
+/** Served from the font packages, so the pages look the same on every machine and need no network. */
+const require = createRequire(import.meta.url)
+const fonts: Record<string, string> = {
+  '/fonts/serif.woff2': '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2',
+  '/fonts/serif-italic.woff2': '@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-italic.woff2',
+  '/fonts/mono.woff2': '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2',
+  '/fonts/mono-semibold.woff2': '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2',
+}
+
+// The look of a printed register extract: serif text, typewriter figures, ruled columns, one red ink for change.
 const css = `
+@font-face { font-family: "Register Serif"; src: url(/fonts/serif.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Register Serif"; src: url(/fonts/serif-italic.woff2) format("woff2"); font-weight: 200 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "Register Mono"; src: url(/fonts/mono.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Register Mono"; src: url(/fonts/mono-semibold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
 :root {
   color-scheme: light;
-  --ink: #1a2132; --muted: #576075; --rule: #dde2ea; --tint: #f3f5f8;
-  --accent: #26458f; --accent-strong: #1b3470; --accent-tint: #e6ecf8;
-  --moved: #1c6b45; --moved-tint: #e3f1e9; --revoked: #b3261e;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --paper: #fbfaf6; --ink: #1d1b17; --ink-2: #5b564d; --rule: #d9d4c9;
+  --red: #b3321d; --red-wash: #f5e6df;
+  --serif: "Register Serif", "Source Serif 4", Georgia, serif;
+  --mono: "Register Mono", "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 * { box-sizing: border-box; }
-html { font: 16px/1.45 var(--sans); color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased; }
-body { margin: 0; font-variant-numeric: tabular-nums; }
-::selection { background: var(--accent-tint); color: var(--ink); }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
-code, .id, .v, .tx { font-family: var(--mono); }
+html { font: 16px/1.5 var(--serif); font-optical-sizing: auto; color: var(--ink); background: var(--paper); }
+body { margin: 0; font-variant-numeric: lining-nums tabular-nums; }
+::selection { background: var(--red-wash); color: var(--ink); }
+a { color: inherit; text-decoration: underline 1px var(--rule); text-underline-offset: 3px; }
+a:hover { color: var(--red); text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+code, .id, .v, .tx, .block, .count, .source { font-family: var(--mono); }
+.sc, thead th, .facts dt, button { font-variant-caps: all-small-caps; letter-spacing: 0.05em; }
 
-.bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px;
-  padding: 12px 24px; background: var(--ink); color: #fff; }
-.bar a { color: #fff; font-weight: 650; letter-spacing: -0.01em; }
-.bar span { color: #c3c9d5; font-size: 0.8125rem; }
-main { max-width: 1040px; margin: 0 auto; padding: 24px 24px 48px; }
-h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; font-weight: 650; letter-spacing: -0.015em; text-wrap: balance; }
-h2 { margin: 36px 0 10px; font-size: 1.125rem; font-weight: 650; }
+.masthead, main { max-width: 1040px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.masthead { padding-top: 20px; }
+.masthead .row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 10px; border-bottom: 3px double var(--ink); }
+.masthead .title { font-size: 1.1875rem; font-weight: 650; text-decoration: none; }
+.masthead .title:hover { color: inherit; }
+.stamp { font: 600 0.8125rem/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--red);
+  border: 1px solid currentColor; padding: 5px 7px 4px; }
+.source { margin: 8px 0 0; font-size: 0.8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
+main { padding-top: 28px; padding-bottom: 56px; }
+
+h1 { margin: 0; font-size: 1.875rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 1.25rem; font-weight: 600; }
 p { margin: 0; }
-.crumbs { margin-bottom: 8px; font-size: 0.875rem; }
-.lede, .hint { color: var(--muted); }
-.lede { margin-top: 8px; max-width: 62ch; }
-.hint { font-size: 0.875rem; }
-h2 + .hint { margin: -4px 0 12px; }
-.muted { color: var(--muted); }
-.id { display: block; color: var(--muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.crumbs { margin-bottom: 10px; font-size: 0.9375rem; color: var(--ink-2); }
+.lede { margin-top: 10px; max-width: 60ch; color: var(--ink-2); }
+.hint { font-size: 0.9375rem; font-style: italic; color: var(--ink-2); }
+h2 + .hint { margin: -2px 0 14px; }
+.muted { color: var(--ink-2); font-style: italic; }
 .name { display: block; }
-.name.id { color: inherit; font-size: 0.875rem; }
-.ref { display: block; }
-a.ref:hover { text-decoration: none; }
-a.ref:hover .name { text-decoration: underline; text-underline-offset: 3px; }
-.v { font-weight: 650; }
+.id { display: block; font-size: 0.8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.name.id { font-size: 0.875rem; color: inherit; }
+h1 + .id { margin-top: 6px; }
+a.ref { display: block; text-decoration: none; }
+a.ref .name { text-decoration: underline 1px var(--rule); text-underline-offset: 3px; }
+a.ref:hover .name { text-decoration-color: currentColor; }
+.v { font-weight: 600; }
 
-.tabs { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 20px 0 0; border-bottom: 1px solid var(--rule); }
-.tabs a { margin-bottom: -1px; padding: 8px 0; color: var(--muted); border-bottom: 2px solid transparent; }
-.tabs a:hover { color: var(--ink); text-decoration: none; }
-.tabs a[aria-current] { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
-.tabs .count { margin-left: 4px; color: var(--muted); font-weight: 400; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 22px; border-bottom: 1px solid var(--rule); }
+.tabs a { margin-bottom: -1px; padding: 6px 0 8px; color: var(--ink-2); text-decoration: none; border-bottom: 2px solid transparent; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+.tabs .count { margin-left: 6px; font-size: 0.8125rem; font-weight: 400; }
 
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 16px 0 4px; }
-button { font: inherit; font-size: 0.875rem; font-weight: 600; color: #fff; background: var(--accent);
-  border: 0; border-radius: 6px; padding: 7px 14px; cursor: pointer; }
-button:hover { background: var(--accent-strong); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 18px 0 6px; }
+button { font: 600 1rem/1 var(--serif); color: var(--ink); background: transparent; border: 1px solid var(--ink);
+  border-radius: 0; padding: 7px 14px 9px; cursor: pointer; }
+button:hover { color: var(--paper); background: var(--ink); }
 button:active { transform: translateY(1px); }
-input[type=checkbox] { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--accent); }
+input[type=checkbox] { width: 16px; height: 16px; margin: 4px 0 0; accent-color: var(--ink); }
 
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 10px 14px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
-thead th { padding-top: 12px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); border-bottom-color: #c5ccd8; }
+th, td { padding: 9px 14px 9px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
 th:last-child, td:last-child { padding-right: 0; }
+thead th { padding-top: 4px; padding-bottom: 6px; font-size: 1rem; font-weight: 600; color: var(--ink-2); border-bottom: 1px solid var(--ink); vertical-align: bottom; }
 td.pick, th.pick { width: 30px; }
-td.when { white-space: nowrap; }
-.empty { padding: 24px 0; color: var(--muted); }
+td.when, td.nw { white-space: nowrap; }
+.empty { padding: 24px 0; color: var(--ink-2); font-style: italic; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.facts { display: grid; grid-template-columns: 10.5rem 1fr; gap: 8px 16px; margin: 20px 0 0; }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; min-width: 0; }
-.state { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.state .v { font-size: 1.375rem; }
-.revoked { margin-top: 12px; }
-.bits { display: grid; grid-template-columns: repeat(auto-fill, 14px); gap: 3px; margin-top: 10px; }
-.bits span { height: 14px; border-radius: 3px; background: var(--tint); box-shadow: inset 0 0 0 1px var(--rule); }
-.bits span.on { background: var(--revoked); box-shadow: none; }
-.legend { display: flex; gap: 16px; margin-top: 8px; font-size: 0.8125rem; color: var(--muted); }
-.legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px;
-  background: var(--tint); box-shadow: inset 0 0 0 1px var(--rule); }
-.legend i.on { background: var(--revoked); box-shadow: none; }
+.facts { display: grid; grid-template-columns: 11rem 1fr; margin: 24px 0 0; border-top: 1px solid var(--ink); }
+.facts dt, .facts dd { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--rule); min-width: 0; }
+.facts dt { font-weight: 600; color: var(--ink-2); }
 
-.timeline { list-style: none; margin: 0; padding: 0; border-top: 1px solid #c5ccd8; }
-.timeline li { display: grid; grid-template-columns: 3.25rem 1fr; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
-.timeline .v { padding-top: 1px; }
-.meta { margin-top: 2px; color: var(--muted); font-size: 0.8125rem; }
-.meta .tx { font-size: inherit; }
+.state { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.state .v { font-size: 1.75rem; line-height: 1.1; }
+.revoked { margin-top: 10px; }
+.bits { display: grid; grid-template-columns: 2.75rem repeat(25, 16px); gap: 4px; align-items: center; margin-top: 14px; }
+.bits b { font: 400 0.8125rem/1 var(--mono); color: var(--ink-2); }
+.bits span, .legend i { height: 16px; border: 1px solid var(--rule); background: #fff; }
+.bits .on, .legend i.on { background: var(--red); border-color: var(--red); }
+.legend { display: flex; gap: 20px; margin-top: 10px; font-size: 0.9375rem; color: var(--ink-2); }
+.legend i { display: inline-block; width: 16px; margin-right: 8px; vertical-align: -3px; }
 
-.scroll { overflow-x: auto; margin-top: 20px; }
+.history td.v, .history td.block { white-space: nowrap; }
+.history { min-width: 560px; }
+thead .id { font-weight: 400; }
+.history .tx { font-size: 0.8125rem; color: var(--ink-2); }
+
+.scroll { overflow-x: auto; }
+.lanes-wrap { margin-top: 22px; }
 .lanes { min-width: 520px; }
-.lanes thead th:not(:first-child) { color: var(--ink); font-size: 1rem; font-weight: 600; }
-.lanes thead .id { font-weight: 400; }
+.lanes thead th.lane { color: var(--ink); font-variant-caps: normal; letter-spacing: 0; }
+.lanes thead th.lane, .lanes td { padding-left: 14px; border-left: 1px solid var(--rule); }
 .lanes tbody th { width: 9.5rem; font-weight: 400; }
-.lanes td { padding-left: 12px; padding-right: 12px; }
-.lanes td:last-child { padding-right: 12px; }
-.lanes .block { display: block; font-weight: 600; }
-.lanes .time { display: block; color: var(--muted); font-size: 0.8125rem; }
-.tally { display: inline-block; margin-top: 6px; padding: 1px 8px; border-radius: 999px; font-size: 0.8125rem;
-  background: var(--tint); box-shadow: inset 0 0 0 1px var(--rule); white-space: nowrap; }
-td.updated, td.created { background: var(--tint); }
-td.updated { background: var(--moved-tint); }
-td.updated .v { color: var(--moved); }
-td.unchanged, td.absent { color: var(--muted); }
-td .tx { display: block; margin-top: 2px; color: var(--muted); font-size: 0.8125rem; }
-tr.now th, tr.now td { border-bottom: 0; border-top: 1px solid #c5ccd8; font-weight: 600; }
+.lanes .block { display: block; font-size: 1.0625rem; font-weight: 600; }
+.lanes .time { display: block; font-size: 0.875rem; color: var(--ink-2); }
+.tally { display: block; margin-top: 4px; color: var(--red); font-weight: 600; }
+.mark { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; vertical-align: 1px; }
+td.created .mark { box-shadow: inset 0 0 0 1.5px var(--ink); }
+td.updated .mark { background: var(--red); }
+td.updated .v { color: var(--red); }
+td.unchanged, td.absent { color: var(--ink-2); font-style: italic; }
+td.unchanged .v { font-style: normal; }
+.lanes td .tx { display: block; margin: 2px 0 0 17px; font-size: 0.8125rem; color: var(--ink-2); }
+tr.now th, tr.now td { border-top: 3px double var(--ink); border-bottom: 0; }
+tr.now th { font-weight: 600; }
 
 @media (max-width: 480px) {
-  .bar, main { padding-left: 16px; padding-right: 16px; }
-  .facts { grid-template-columns: 1fr; gap: 2px; }
-  .facts dd { margin-bottom: 8px; }
+  .masthead, main { padding-left: 16px; padding-right: 16px; }
+  .facts { grid-template-columns: 1fr; }
+  .facts dt { border-bottom: 0; padding-bottom: 0; }
+  .bits { grid-template-columns: 2.25rem repeat(25, 9px); gap: 3px; }
+  .bits span { height: 9px; }
 }
 `
 
@@ -161,10 +185,14 @@ function page(title: string, body: Html): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · VDR admin</title>
+<link rel="preload" href="/fonts/serif.woff2" as="font" type="font/woff2" crossorigin>
 <style>${new Html(css)}</style>
 </head>
 <body>
-<header class="bar"><a href="/">VDR admin</a><span>${readerContext} · read-only</span></header>
+<header class="masthead">
+<div class="row"><a class="title" href="/">VDR admin</a><span class="stamp">Read-only</span></div>
+<p class="source">${readerContext}</p>
+</header>
 <main>${body}</main>
 </body>
 </html>`)
@@ -206,10 +234,10 @@ function otherSection(ledger: Ledger, tab: string, labels: Labels): Html {
   switch (tab) {
     case 'creddefs':
       return listTable(
-        ['Credential definition', 'Type', 'Tag', 'Schema', 'Created, UTC'],
+        ['Cred def', 'Type', 'Tag', 'Schema', 'Created, UTC'],
         ledger.credDefs.map(
-          ({ id, value }: Entry) => html`<tr><td>${idCell(labels, id)}</td><td>${id.includes('/anoncreds/v1/') ? 'v1' : 'v2'} · ${typeShort(value.type)}</td>
-<td>${value.tag}</td><td>${schemaName.get(value.schemaId) ?? shortId(value.schemaId)}</td><td class="when">${minute(value.createdAt)}</td></tr>`
+          ({ id, value }: Entry) => html`<tr><td>${idCell(labels, id)}</td><td class="nw">${id.includes('/anoncreds/v1/') ? 'v1' : 'v2'} · ${typeShort(value.type)}</td>
+<td class="nw">${value.tag}</td><td>${schemaName.get(value.schemaId) ?? shortId(value.schemaId)}</td><td class="when">${minute(value.createdAt)}</td></tr>`
         ),
         'No credential definition on the ledger yet.'
       )
@@ -251,6 +279,18 @@ ${section}`
   )
 }
 
+/** The revocation list as a ruled grid, 25 indexes to a row, each row labelled with its first index. */
+function revocationGrid(length: number, revoked: Set<number>): Html {
+  const rows = Array.from({ length: Math.ceil(length / 25) }, (_, row) => row * 25)
+  return html`<div class="bits" role="img" aria-label="Revocation list of ${length} indexes, ${revoked.size} revoked">${rows.map(
+    (start) => html`<b>${start}</b>${Array.from({ length: Math.min(25, length - start) }, (_, k) => {
+      const i = start + k
+      return html`<span${revoked.has(i) ? html` class="on"` : ''} title="#${i}${revoked.has(i) ? ' revoked' : ''}"></span>`
+    })}`
+  )}</div>
+<p class="legend"><span><i class="on"></i>revoked</span><span><i></i>valid or not issued</span></p>`
+}
+
 function revocationState(registry: Registry): Html {
   if (registry.version === undefined) return html`<p class="muted">No entry written yet: the issuer has not published the first status list.</p>`
   const head = html`<p class="state"><span class="v">v${registry.version}</span><span class="muted">written ${utc(registry.updatedAt)} UTC</span></p>`
@@ -264,26 +304,23 @@ function revocationState(registry: Registry): Html {
 <p class="revoked">${revoked.size} of ${registry.maxCredNum} revoked${revoked.size ? `: ${indexList([...revoked])}` : ''}</p>
 ${
   // shortcut: one cell per index stops being readable past a few hundred; above that only the indexes are listed
-  length <= 512
-    ? html`<div class="bits" role="img" aria-label="Revocation list of ${length} indexes, ${revoked.size} revoked">${Array.from(
-        { length },
-        (_, i) => html`<span${revoked.has(i) ? html` class="on"` : ''} title="#${i}${revoked.has(i) ? ' revoked' : ''}"></span>`
-      )}</div>
-<p class="legend"><span><i class="on"></i>revoked</span><span><i></i>valid or not issued</span></p>`
-    : ''
+  length <= 512 ? revocationGrid(length, revoked) : ''
 }`
 }
 
-function timeline(history: Revision[]): Html {
-  if (!history.length) return html`<p class="empty">No revision yet.</p>`
-  return html`<ol class="timeline">${history.map(
-    (r) => html`<li><span class="v">v${r.version}</span><div><span>${r.change}</span>
-<p class="meta">${utc(r.timestamp)} UTC · block ${r.block} · tx <span class="tx" title="${r.txId}">${r.txId.slice(0, 12)}…</span></p></div></li>`
-  )}</ol>`
+function history(revisions: Revision[]): Html {
+  if (!revisions.length) return html`<p class="empty">No revision yet.</p>`
+  return html`<table class="history">
+<thead><tr><th>Version</th><th>Written, UTC</th><th>Block</th><th>Transaction</th><th>Change</th></tr></thead>
+<tbody>${revisions.map(
+    (r) => html`<tr><td class="v">v${r.version}</td><td class="when">${utc(r.timestamp)}</td><td class="block">${r.block}</td>
+<td><span class="tx" title="${r.txId}">${r.txId.slice(0, 8)}…</span></td><td>${r.change}</td></tr>`
+  )}</tbody>
+</table>`
 }
 
 async function registryPage(client: FabricVdrClient, id: string, labels: Labels): Promise<string> {
-  const { registry, history } = await readRegistryView(client, id)
+  const { registry, history: revisions } = await readRegistryView(client, id)
   // Only the registry's own label names it; the issuer's label belongs to the Issuer row.
   const name = labels[id] ?? 'Revocation registry'
   return page(
@@ -303,7 +340,7 @@ ${registry.tailsLocation ? html`<dt>Tails file</dt><dd><span class="id">${regist
 ${revocationState(registry)}
 <h2>History</h2>
 <p class="hint">Every write to the entry, oldest first, as getRevRegEntryHistory returns it. The block comes from the channel's query chaincode.</p>
-${timeline(history)}`
+<div class="scroll">${history(revisions)}</div>`
   )
 }
 
@@ -314,7 +351,7 @@ function laneCell(cell: Cell): Html {
     case 'unchanged':
       return html`<td class="unchanged"><span class="v">v${cell.version}</span> unchanged</td>`
     default:
-      return html`<td class="${cell.kind}"><span class="v">v${cell.revision.version}</span> ${cell.revision.change}
+      return html`<td class="${cell.kind}"><span class="mark"></span><span class="v">v${cell.revision.version}</span> ${cell.revision.change}
 <span class="tx" title="${cell.revision.txId}">tx ${cell.revision.txId.slice(0, 10)}…</span></td>`
   }
 }
@@ -322,8 +359,8 @@ function laneCell(cell: Cell): Html {
 function rowHead(row: BlockRow, previous?: BlockRow): Html {
   const time = utc(row.timestamp)
   const sameDay = previous && utc(previous.timestamp).slice(0, 10) === time.slice(0, 10)
-  return html`<th scope="row"><span class="block">Block ${row.block}</span><span class="time">${sameDay ? time.slice(11) : time}</span>${
-    row.updated ? html`<span class="tally">${row.updated} of ${row.existing} updated</span>` : ''
+  return html`<th scope="row"><span class="block">${row.block}</span><span class="time">${sameDay ? time.slice(11) : time}</span>${
+    row.updated ? html`<span class="tally sc">${row.updated} of ${row.existing} updated</span>` : ''
   }</th>`
 }
 
@@ -338,11 +375,11 @@ async function comparePage(client: FabricVdrClient, ids: string[], labels: Label
     html`<p class="crumbs"><a href="/">Revocation registries</a></p>
 <h1>${registries.length} registries, block by block</h1>
 <p class="lede">Each row is a block that wrote at least one of them. Writes in the same block were endorsed against the same ledger state. A registry with no write in a block keeps its version.</p>
-<div class="scroll"><table class="lanes">
-<thead><tr><th>Block, UTC</th>${registries.map((r) => html`<th>${idCell(labels, r.id, registryHref(r.id))}</th>`)}</tr></thead>
+<div class="scroll lanes-wrap"><table class="lanes">
+<thead><tr><th>Block, UTC</th>${registries.map((r) => html`<th class="lane">${idCell(labels, r.id, registryHref(r.id))}</th>`)}</tr></thead>
 <tbody>
 ${rows.map((row, i) => html`<tr>${rowHead(row, rows[i - 1])}${row.cells.map(laneCell)}</tr>`)}
-<tr class="now"><th scope="row">Now</th>${registries.map((r) => html`<td>${r.version === undefined ? '–' : html`<span class="v">v${r.version}</span>`}</td>`)}</tr>
+<tr class="now"><th scope="row" class="sc">Now</th>${registries.map((r) => html`<td>${r.version === undefined ? '–' : html`<span class="v">v${r.version}</span>`}</td>`)}</tr>
 </tbody>
 </table></div>`
   )
@@ -368,6 +405,12 @@ export function adminServer(client: FabricVdrClient, labels: Labels = {}): Serve
       return
     }
     const url = new URL(request.url ?? '/', 'http://localhost')
+    const font = fonts[url.pathname]
+    if (font) {
+      response.writeHead(200, { 'content-type': 'font/woff2', 'cache-control': 'max-age=86400' })
+      response.end(await readFile(require.resolve(font)))
+      return
+    }
     try {
       if (url.pathname === '/') return send(200, await overviewPage(client, url.searchParams.get('tab') ?? '', labels))
       if (url.pathname === '/registry') return send(200, await registryPage(client, url.searchParams.get('id') ?? '', labels))

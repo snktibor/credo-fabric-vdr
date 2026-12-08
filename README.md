@@ -139,7 +139,9 @@ the other keeps its version.
 `../run-self-orchestration-demo.sh` and `../run-credo-demo.sh`. It takes the registry ids and the
 parties' names from the newest passing report of each demo; every value on the pages is read from
 the ledger. The pages are captured 640 CSS pixels wide at three device pixels per CSS pixel, so
-at a printed width of 15 cm the body text comes out at about 10.5 pt.
+at a printed width of 15 cm the body text comes out at about 10.5 pt. The pages use Source Serif 4
+and IBM Plex Mono, both under the SIL Open Font License; the server hands them out from
+`node_modules`, so the pages load nothing from the internet.
 
 ## Limits
 
