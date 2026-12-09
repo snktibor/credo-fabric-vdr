@@ -115,10 +115,7 @@ export class FabricVdrAnonCredsRegistry implements AnonCredsRegistry {
     }
   }
 
-  async getCredentialDefinition(
-    _agentContext: AgentContext,
-    credentialDefinitionId: string
-  ): Promise<GetCredentialDefinitionReturn> {
+  async getCredentialDefinition(_agentContext: AgentContext, credentialDefinitionId: string): Promise<GetCredentialDefinitionReturn> {
     const refused = refuseV2(credentialDefinitionId)
     if (refused) return { credentialDefinitionId, resolutionMetadata: refused, credentialDefinitionMetadata: {} }
     try {

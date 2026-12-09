@@ -3,7 +3,8 @@
  * with the Fabric VDR as the registry; then two issuers racing to revoke, without and with the guard.
  *
  * Every narrative line goes to stdout; DEMO_RUN_DIR/report.json records every transaction.
- * Run it through ../run-credo-demo.sh, which brings the network up and checks the report.
+ * Run it with `npm run demo` once the network of the README is up. The agents take the DIDComm ports
+ * from DEMO_PORT_BASE (default 9101) upward.
  */
 import { createRequire } from 'node:module'
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
@@ -219,7 +220,10 @@ async function presentDegree(holder: VdrAgent, verifier: VdrAgent, connectionId:
   const candidates = await holder.didcomm.proofs.getCredentialsForRequest({ proofExchangeRecordId: received.id, proofFormats: anyway })
   const holderSawRevoked = candidates.proofFormats.anoncreds?.attributes.degree?.[0]?.revoked === true
   detail(`Alice's wallet reads the status list from the ledger: her credential is ${holderSawRevoked ? 'REVOKED' : 'not revoked'}`)
-  const { proofFormats } = await holder.didcomm.proofs.selectCredentialsForRequest({ proofExchangeRecordId: received.id, proofFormats: anyway })
+  const { proofFormats } = await holder.didcomm.proofs.selectCredentialsForRequest({
+    proofExchangeRecordId: received.id,
+    proofFormats: anyway,
+  })
   await holder.didcomm.proofs.acceptRequest({ proofExchangeRecordId: received.id, proofFormats })
   detail(holderSawRevoked ? 'Alice presents it anyway' : 'Alice presents it')
 
@@ -236,7 +240,9 @@ async function presentDegree(holder: VdrAgent, verifier: VdrAgent, connectionId:
 
 async function main(): Promise<void> {
   await mkdir(runDir, { recursive: true })
-  say(`Credo ${credoVersion} on Node ${process.version}; three Credo agents, each talking to the ledger through its own organisation's peer`)
+  say(
+    `Credo ${credoVersion} on Node ${process.version}; three Credo agents, each talking to the ledger through its own organisation's peer`
+  )
 
   // ---------------------------------------------------------------------------------------------
   step('setup', 'The parties: an issuer, a holder and a verifier, each on its own organisation')
@@ -263,7 +269,11 @@ async function main(): Promise<void> {
   const cdState = credentialDefinition.credentialDefinitionState
   expect(cdState.state === 'finished', `credential definition failed: ${JSON.stringify(cdState)}`)
   const credentialDefinitionId = cdState.credentialDefinitionId
-  committed('createCredDefV1', credentialDefinition.registrationMetadata, `AnonCreds v1 credential definition (CL, revocable): ${short(credentialDefinitionId)}`)
+  committed(
+    'createCredDefV1',
+    credentialDefinition.registrationMetadata,
+    `AnonCreds v1 credential definition (CL, revocable): ${short(credentialDefinitionId)}`
+  )
   detail('the chaincode checked its shape: the CL public key and the revocation key, field by field')
   report.objects = { issuerDid: issuerId, schemaId, credentialDefinitionId }
 
@@ -326,7 +336,9 @@ async function main(): Promise<void> {
   expect(rvState.state === 'finished', `revocation failed: ${JSON.stringify(rvState)}`)
   const transaction = String(revoked.registrationMetadata.transaction)
   committed(transaction, revoked.registrationMetadata, `diploma #${credential.credentialRevocationId} revoked`)
-  detail(`the write was accepted only because the list was still at version ${expectedVersion}; it is now version ${revoked.revocationStatusListMetadata.version}`)
+  detail(
+    `the write was accepted only because the list was still at version ${expectedVersion}; it is now version ${revoked.revocationStatusListMetadata.version}`
+  )
   report.revocation = {
     transaction,
     expectedVersion,
@@ -372,7 +384,9 @@ async function main(): Promise<void> {
       committed: outcomes.filter((outcome) => outcome.validationCode === 'VALID').length,
     }
     for (const [i, outcome] of outcomes.entries()) {
-      detail(`${names[i]} first looks at the ${names[1 - i]}'s registry: version ${outcome.otherVersionSeen}, the degree is not withdrawn there`)
+      detail(
+        `${names[i]} first looks at the ${names[1 - i]}'s registry: version ${outcome.otherVersionSeen}, the degree is not withdrawn there`
+      )
     }
     for (const [i, outcome] of outcomes.entries()) {
       current.transactions.push({
@@ -391,7 +405,11 @@ async function main(): Promise<void> {
   record('unguarded', unguarded)
   const bothCommitted = unguarded.every((outcome) => outcome.validationCode === 'VALID')
   // The broken rule is the expected outcome here, so it is marked the way a failure would be.
-  say(bothCommitted ? '✗ both withdrawals were committed: the degree was withdrawn twice and the rule is broken' : '✗ the unguarded race did not commit both writes')
+  say(
+    bothCommitted
+      ? '✗ both withdrawals were committed: the degree was withdrawn twice and the rule is broken'
+      : '✗ the unguarded race did not commit both writes'
+  )
   detail('each write touched only its own registry, so the ledger had nothing to compare')
 
   // ---------------------------------------------------------------------------------------------
@@ -410,7 +428,9 @@ async function main(): Promise<void> {
     credentialDefinition: await listed('listCredDefs', credentialDefinitionId),
     revocationRegistryDefinition: await listed('listRevRegDefs', revocationRegistryDefinitionId),
   }
-  say(`${report.listedOnLedger.credentialDefinition && report.listedOnLedger.revocationRegistryDefinition ? '✓' : '✗'} listCredDefs and listRevRegDefs, asked on Org3, include the v1 definitions`)
+  say(
+    `${report.listedOnLedger.credentialDefinition && report.listedOnLedger.revocationRegistryDefinition ? '✓' : '✗'} listCredDefs and listRevRegDefs, asked on Org3, include the v1 definitions`
+  )
   expect(bothCommitted && oneCommitted, 'the race did not end as described')
   report.outcome = 'passed'
 }

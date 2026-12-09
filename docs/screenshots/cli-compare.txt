@@ -1,0 +1,7 @@
+block  time (UTC)               University (…2d55fd86)       Institute (…568697a7)
+894    2026-12-07 10:03:23.589  v0 created (tx 958da3a0)     -
+895    2026-12-07 10:03:27.145  v1 revoked #1 (tx 4d7a5dee)  -                            1 of 1 updated
+899    2026-12-07 10:03:40.458  v1 unchanged                 v0 created (tx 41187b31)
+900    2026-12-07 10:03:42.630  v2 revoked #2 (tx 15f28d5d)  v1 revoked #2 (tx b0111282)  2 of 2 updated
+901    2026-12-07 10:03:44.832  v3 revoked #3 (tx cc7a6ffb)  v1 unchanged                 1 of 2 updated
+now                             v3                           v1

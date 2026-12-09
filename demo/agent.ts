@@ -16,12 +16,7 @@ import { agentDependencies, DidCommHttpInboundTransport } from '@credo-ts/node'
 import { NativeAnoncreds } from '@hyperledger/anoncreds-nodejs'
 import { NativeAskar, Store } from '@openwallet-foundation/askar-nodejs'
 
-import {
-  FabricVdrAnonCredsRegistry,
-  type FabricVdrClient,
-  FabricVdrDidRegistrar,
-  FabricVdrDidResolver,
-} from '../src/index.js'
+import { FabricVdrAnonCredsRegistry, type FabricVdrClient, FabricVdrDidRegistrar, FabricVdrDidResolver } from '../src/index.js'
 
 export interface VdrAgentOptions {
   /** Directory for the agent's files (tails files); each agent gets its own. */
@@ -49,8 +44,7 @@ export function vdrModules(name: string, client: FabricVdrClient, options: VdrAg
     anoncreds: new AnonCredsModule({
       anoncreds: NativeAnoncreds,
       registries: [new FabricVdrAnonCredsRegistry(client)],
-      tailsFileService:
-        options.tailsFileService ?? new BasicTailsFileService({ tailsDirectoryPath: join(options.dataDirectory, 'tails') }),
+      tailsFileService: options.tailsFileService ?? new BasicTailsFileService({ tailsDirectoryPath: join(options.dataDirectory, 'tails') }),
     }),
     dids: new DidsModule({
       registrars: [new FabricVdrDidRegistrar(client)],
@@ -65,9 +59,7 @@ export function vdrModules(name: string, client: FabricVdrClient, options: VdrAg
       connections: { autoAcceptConnections: true },
       credentials: {
         autoAcceptCredentials: DidCommAutoAcceptCredential.ContentApproved,
-        credentialProtocols: [
-          new DidCommCredentialV2Protocol({ credentialFormats: [new AnonCredsDidCommCredentialFormatService()] }),
-        ],
+        credentialProtocols: [new DidCommCredentialV2Protocol({ credentialFormats: [new AnonCredsDidCommCredentialFormatService()] })],
       },
       proofs: {
         autoAcceptProofs: DidCommAutoAcceptProof.ContentApproved,
@@ -79,11 +71,7 @@ export function vdrModules(name: string, client: FabricVdrClient, options: VdrAg
 
 export type VdrAgent = Agent<ReturnType<typeof vdrModules>>
 
-export async function createVdrAgent(
-  name: string,
-  client: FabricVdrClient,
-  options: VdrAgentOptions
-): Promise<VdrAgent> {
+export async function createVdrAgent(name: string, client: FabricVdrClient, options: VdrAgentOptions): Promise<VdrAgent> {
   const agent = new Agent({ config: {}, dependencies: agentDependencies, modules: vdrModules(name, client, options) })
   await agent.initialize()
   return agent

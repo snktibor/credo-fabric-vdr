@@ -1,5 +1,7 @@
 # credo-fabric-vdr
 
+[![CI](https://github.com/snktibor/credo-fabric-vdr/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/snktibor/credo-fabric-vdr/actions/workflows/ci.yml?query=branch%3Amain)
+
 A DID resolver and an AnonCreds registry that let a [Credo](https://github.com/openwallet-foundation/credo-ts)
 agent use the Hyperledger Fabric VDR (the `vdrchaincode` of
 [fabric-vdr-core](https://github.com/snktibor/fabric-vdr-core)) as its verifiable data registry.
@@ -17,8 +19,12 @@ their `/anoncreds/v2/SCHEMA/` identifier. A request for a v2 credential definiti
 revocation registry gets a clear `unsupportedAnonCredsMethod` error instead of an object Credo
 could not use.
 
-The v1 profile is specified in §8.7 of the method specification,
-`fabric-vdr-core/docs/anoncreds-method.md` (version 0.4.0).
+The v1 profile lives on the
+[`feat/anoncreds-v1-profile`](https://github.com/snktibor/fabric-vdr-core/tree/feat/anoncreds-v1-profile)
+branch of fabric-vdr-core, apart from its `main`. It is specified in §8.7 of the method
+specification there,
+[`docs/anoncreds-method.md`](https://github.com/snktibor/fabric-vdr-core/blob/feat/anoncreds-v1-profile/docs/anoncreds-method.md)
+(version 0.4.0).
 
 ## What is in it
 
@@ -91,9 +97,22 @@ npm install
 npm test
 ```
 
-The live test needs the three-organisation Fablo network of `vdr-network` with a chaincode that
-has the v1 profile. It reads the Org1 admin identity from the network's `crypto-config` at run
-time; set `VDR_CRYPTO_CONFIG` if the network lives elsewhere.
+CI also runs `npm run format:check` (Prettier) and `npm run typecheck`.
+
+The live test and the demo need a Fabric network with the VDR chaincode, built from the
+`feat/anoncreds-v1-profile` branch of fabric-vdr-core. They expect the three-organisation network of
+fabric-vdr-core's `bench/fablo/3org-raft.json`: channel `my-channel1`, chaincode `vdrchaincode`,
+and the gateways of the first peer of Org1, Org2 and Org3 on ports 7041, 7061 and 7081. With
+[Fablo](https://github.com/hyperledger-labs/fablo) 2.6.0, in the directory that holds this checkout:
+
+```bash
+git clone -b feat/anoncreds-v1-profile https://github.com/snktibor/fabric-vdr-core.git
+(cd fabric-vdr-core && mvn -q -B clean package -DskipTests && docker build -t vdr-chaincode:bench .)
+mkdir fablo-3org && (cd fablo-3org && fablo up ../fabric-vdr-core/bench/fablo/3org-raft.json)
+```
+
+The identities are read at run time from the network's `crypto-config`. The tests look for it in
+`fablo-3org/` next to this checkout; set `VDR_CRYPTO_CONFIG` if the network lives elsewhere.
 
 ```bash
 npm run test:live
@@ -105,11 +124,44 @@ the guard, resolves the list at past times, and races two guarded and two unguar
 
 ## The demo
 
-`../run-credo-demo.sh` in `vdr-network` runs the whole story with three Credo agents on three
+`npm run demo` runs the whole story on the same network with three Credo agents on three
 organisations: the University issues a diploma to Alice, Alice proves her degree to an
 Employer, the University revokes the diploma, and the same proof is rejected. Two issuers then
-race to revoke, first without the guard (both writes commit), then with it (one commits). It
-writes a report and checks it. Recordings are under `vdr-network/credo-demo/`.
+race to revoke, first without the guard (both writes commit), then with it (one commits). Every
+step is printed, and `report.json` in `DEMO_RUN_DIR` (a temporary directory if unset) records
+each transaction with its block and validation code. The agents listen for DIDComm on
+`DEMO_PORT_BASE` (9101) and the ports above it.
+
+## The admin tool
+
+`admin/` is a small read-only tool for looking at what the registry holds and how its
+revocation registries changed. It reads through Org1's peer as `User1`, an ordinary member,
+and only evaluates: it has no code path that submits a transaction.
+
+```bash
+npm run admin -- list                      # how many DIDs, schemas, cred defs, registries
+npm run admin -- list registries           # also creddefs, schemas, dids
+npm run admin -- show <revRegDefId>        # definition, current state, every revision
+npm run admin -- compare <id> <id> ...     # several registries side by side, block by block
+npm run admin -- serve                     # the same as web pages on http://127.0.0.1:8090
+```
+
+`--json` prints the data instead of a table, and `--labels names.json` puts names such as
+"University" next to DIDs and object ids, which the ledger does not store.
+
+The history of a registry comes from `getRevRegEntryHistory`: version, transaction id and time of
+every write. The block number of each write comes from the channel's query system chaincode
+(`qscc`). `compare` lines several registries up by block. Two writes in the same block were
+endorsed against the same state, so after the demos it shows the effect of the guard directly:
+in the unguarded race both registries move in one block, in the guarded race only one does, and
+the other keeps its version.
+
+`npm run screenshots` regenerates `docs/screenshots/` from the live network. It takes the registry
+ids and the parties' names from the newest passing report of two demos, the credo demo above and a
+self-orchestration demo in which two suppliers race to withdraw an order, whose run directories
+sit next to this checkout (`credo-demo/runs/`, `self-orchestration/runs/`). Every value on the
+pages is read from the ledger. The pages are captured 640 CSS pixels wide at three device pixels per CSS pixel, so
+at a printed width of 15 cm the body text comes out at about 10 pt.
 
 ## Limits
 
@@ -118,8 +170,15 @@ writes a report and checks it. Recordings are under `vdr-network/credo-demo/`.
   behind TLS on a host the holders can reach.
 - Status list times come from the transaction timestamp, which the submitting client declares
   (the chaincode allows it 30 seconds of skew).
-- Nothing is cached: every read goes to the ledger.
+- Nothing is cached: every read goes to the ledger. The admin tool's registry list reads the
+  current entry of every registry, one query each.
+- The admin tool shows the writes that committed. A write that lost a race (`MVCC_READ_CONFLICT`)
+  is in its block as an invalid transaction, but the tool does not look for it.
 
-## License
+## Contributing and license
 
-Apache-2.0
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and send changes, and
+[SECURITY.md](SECURITY.md) for how to report a vulnerability. The project follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+Licensed under the [Apache License 2.0](LICENSE).

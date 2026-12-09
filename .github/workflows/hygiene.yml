@@ -1,0 +1,11 @@
+# Secrets scan of the whole history on every push. Accepted findings go in .gitleaksignore.
+name: hygiene
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Secrets (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --verbose

@@ -6,14 +6,7 @@ import { test } from 'node:test'
 
 import type { AgentContext } from '@credo-ts/core'
 
-import {
-  HttpTailsFileService,
-  mintObjectId,
-  parseObjectId,
-  transactionDigest,
-  uuidv7,
-  vdrIdentifierRegex,
-} from '../src/index.js'
+import { HttpTailsFileService, mintObjectId, parseObjectId, transactionDigest, uuidv7, vdrIdentifierRegex } from '../src/index.js'
 
 test('txd matches the chaincode: length-prefixed UTF-8, SHA-256, base64url', () => {
   // Expected value computed independently (Python: struct.pack('>I', len) + bytes, hashlib.sha256).

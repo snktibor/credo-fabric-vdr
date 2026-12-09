@@ -70,10 +70,7 @@ test('the agent registers a schema, signed with its DID key, and reads it back',
 test('missing objects resolve as notFound, v2 definitions as unsupported', async () => {
   const anoncreds = issuer.modules.anoncreds
   assert.equal((await anoncreds.getSchema(mintObjectId(did, 'v2', 'SCHEMA'))).resolutionMetadata.error, 'notFound')
-  assert.equal(
-    (await anoncreds.getCredentialDefinition(mintObjectId(did, 'v1', 'PUBLIC_CRED_DEF'))).resolutionMetadata.error,
-    'notFound'
-  )
+  assert.equal((await anoncreds.getCredentialDefinition(mintObjectId(did, 'v1', 'PUBLIC_CRED_DEF'))).resolutionMetadata.error, 'notFound')
   for (const resolution of [
     await anoncreds.getCredentialDefinition(mintObjectId(did, 'v2', 'PUBLIC_CRED_DEF')),
     await anoncreds.getRevocationRegistryDefinition(mintObjectId(did, 'v2', 'REV_REG_DEF')),
@@ -209,6 +206,10 @@ test('two revocations raced over two registries: guarded, one commits; unguarded
   assert.deepEqual(guarded.map((outcome) => outcome.validationCode).sort(), ['MVCC_READ_CONFLICT', 'VALID'], JSON.stringify(guarded))
 
   const unguarded = await raceRevocations(sides(7), false)
-  assert.deepEqual(unguarded.map((outcome) => outcome.validationCode), ['VALID', 'VALID'], JSON.stringify(unguarded))
+  assert.deepEqual(
+    unguarded.map((outcome) => outcome.validationCode),
+    ['VALID', 'VALID'],
+    JSON.stringify(unguarded)
+  )
   assert.ok(unguarded.every((outcome) => outcome.transaction === 'updateRevRegEntry'))
 })
