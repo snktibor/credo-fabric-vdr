@@ -19,9 +19,12 @@ their `/anoncreds/v2/SCHEMA/` identifier. A request for a v2 credential definiti
 revocation registry gets a clear `unsupportedAnonCredsMethod` error instead of an object Credo
 could not use.
 
-The v1 profile is specified in §8.7 of the method specification,
-[`docs/anoncreds-method.md`](https://github.com/snktibor/fabric-vdr-core/blob/main/docs/anoncreds-method.md)
-of fabric-vdr-core, version 0.4.0 or later.
+The v1 profile lives on the
+[`feat/anoncreds-v1-profile`](https://github.com/snktibor/fabric-vdr-core/tree/feat/anoncreds-v1-profile)
+branch of fabric-vdr-core, apart from its `main`. It is specified in §8.7 of the method
+specification there,
+[`docs/anoncreds-method.md`](https://github.com/snktibor/fabric-vdr-core/blob/feat/anoncreds-v1-profile/docs/anoncreds-method.md)
+(version 0.4.0).
 
 ## What is in it
 
@@ -96,13 +99,14 @@ npm test
 
 CI also runs `npm run format:check` (Prettier) and `npm run typecheck`.
 
-The live test and the demo need a Fabric network with the VDR chaincode, built from a
-fabric-vdr-core version that has the v1 profile. They expect the three-organisation network of
+The live test and the demo need a Fabric network with the VDR chaincode, built from the
+`feat/anoncreds-v1-profile` branch of fabric-vdr-core. They expect the three-organisation network of
 fabric-vdr-core's `bench/fablo/3org-raft.json`: channel `my-channel1`, chaincode `vdrchaincode`,
 and the gateways of the first peer of Org1, Org2 and Org3 on ports 7041, 7061 and 7081. With
-[Fablo](https://github.com/hyperledger-labs/fablo) 2.6.0 and both repositories side by side:
+[Fablo](https://github.com/hyperledger-labs/fablo) 2.6.0, in the directory that holds this checkout:
 
 ```bash
+git clone -b feat/anoncreds-v1-profile https://github.com/snktibor/fabric-vdr-core.git
 (cd fabric-vdr-core && mvn -q -B clean package -DskipTests && docker build -t vdr-chaincode:bench .)
 mkdir fablo-3org && (cd fablo-3org && fablo up ../fabric-vdr-core/bench/fablo/3org-raft.json)
 ```
